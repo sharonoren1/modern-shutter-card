@@ -5,7 +5,7 @@
  * License: MIT
  */
 
-const CARD_VERSION = '1.9.4';
+const CARD_VERSION = '1.9.5';
 const SUPPORT_SET_TILT_POSITION = 128;
 
 const DEFAULT_PRESETS = [
@@ -72,7 +72,7 @@ const TRANSLATIONS = {
     edBgMountains: 'Mountains',
     edBgNight: 'Night',
     edWeatherEntity: 'Weather Entity',
-    edAutoWeather: 'Auto (First Weather Entity)',
+    edAutoWeather: 'Default (weather.home)',
     edButtonsPos: 'Buttons Position',
     edPosLeft: 'Left',
     edPosRight: 'Right',
@@ -152,7 +152,7 @@ const TRANSLATIONS = {
     edBgMountains: 'הרים וטבע',
     edBgNight: 'לילה',
     edWeatherEntity: 'ישות מזג אוויר (Weather)',
-    edAutoWeather: 'אוטומטי (ישות מזג האוויר הראשונה)',
+    edAutoWeather: 'ברירת מחדל (weather.home)',
     edButtonsPos: 'מיקום כפתורי שליטה',
     edPosLeft: 'שמאל',
     edPosRight: 'ימין',
@@ -232,7 +232,7 @@ const TRANSLATIONS = {
     edBgMountains: 'جبال وطبيعة',
     edBgNight: 'ليل',
     edWeatherEntity: 'كيان الطقس (Weather)',
-    edAutoWeather: 'تلقائي (أول كيان طقس)',
+    edAutoWeather: 'الافتراضي (weather.home)',
     edButtonsPos: 'موضع الأزرار',
     edPosLeft: 'يسار',
     edPosRight: 'يمين',
@@ -312,7 +312,7 @@ const TRANSLATIONS = {
     edBgMountains: 'Горы',
     edBgNight: 'Ночь',
     edWeatherEntity: 'Объект погоды (Weather)',
-    edAutoWeather: 'Авто (первый объект погоды)',
+    edAutoWeather: 'По умолчанию (weather.home)',
     edButtonsPos: 'Позиция кнопок',
     edPosLeft: 'Слева',
     edPosRight: 'Справа',
@@ -392,7 +392,7 @@ const TRANSLATIONS = {
     edBgMountains: 'Montagnes',
     edBgNight: 'Nuit',
     edWeatherEntity: 'Entité météo (Weather)',
-    edAutoWeather: 'Auto (Première entité météo)',
+    edAutoWeather: 'Par défaut (weather.home)',
     edButtonsPos: 'Position des boutons',
     edPosLeft: 'Gauche',
     edPosRight: 'Droite',
@@ -472,7 +472,7 @@ const TRANSLATIONS = {
     edBgMountains: 'Berge',
     edBgNight: 'Nacht',
     edWeatherEntity: 'Wetter-Entität (Weather)',
-    edAutoWeather: 'Auto (Erste Wetter-Entität)',
+    edAutoWeather: 'Standard (weather.home)',
     edButtonsPos: 'Button-Position',
     edPosLeft: 'Links',
     edPosRight: 'Rechts',
@@ -552,7 +552,7 @@ const TRANSLATIONS = {
     edBgMountains: 'Montañas',
     edBgNight: 'Noche',
     edWeatherEntity: 'Entidad de clima (Weather)',
-    edAutoWeather: 'Auto (Primera entidad de clima)',
+    edAutoWeather: 'Por defecto (weather.home)',
     edButtonsPos: 'Posición de botones',
     edPosLeft: 'Izquierda',
     edPosRight: 'Derecha',
@@ -567,7 +567,7 @@ const TRANSLATIONS = {
     edHaptic: 'Respuesta háptica',
     edPresets: 'Accesos rápidos',
     edPresetLabel: 'Etiqueta',
-    edPresetPos: 'Posición (%)',
+    edPresetPos: 'Position (%)',
     edAddPreset: '+ Añadir',
     edDragReorder: 'Arrastrar para reordenar',
     edShutters: 'Persianas y Cortinas',
@@ -632,7 +632,7 @@ const TRANSLATIONS = {
     edBgMountains: 'Montagne',
     edBgNight: 'Notte',
     edWeatherEntity: 'Entità meteo (Weather)',
-    edAutoWeather: 'Auto (Prima entità meteo)',
+    edAutoWeather: 'Predefinito (weather.home)',
     edButtonsPos: 'Posizione pulsanti',
     edPosLeft: 'Sinistra',
     edPosRight: 'Destra',
@@ -712,7 +712,7 @@ const TRANSLATIONS = {
     edBgMountains: 'Bergen',
     edBgNight: 'Nacht',
     edWeatherEntity: 'Weer-entiteit (Weather)',
-    edAutoWeather: 'Auto (Eerste weer-entiteit)',
+    edAutoWeather: 'Standaard (weather.home)',
     edButtonsPos: 'Knoppositie',
     edPosLeft: 'Links',
     edPosRight: 'Rechts',
@@ -1224,37 +1224,239 @@ function resolveSunPhase(hass) {
   return sun.state === 'below_horizon' ? 'night' : 'day';
 }
 
-function resolveWeatherCondition(weatherEntityId, hass) {
-  let entityId = weatherEntityId;
-  if (!entityId && hass?.states) {
-    entityId = Object.keys(hass.states).find((id) => id.startsWith('weather.'));
+/**
+ * Normalizes any standard Home Assistant / third-party weather entity state string
+ * into one of the card's 10 visual scene conditions.
+ */
+function normalizeWeatherState(rawState) {
+  const state = String(rawState || '').trim().toLowerCase();
+  if (!state || state === 'unknown' || state === 'unavailable' || state === 'none') {
+    return null;
   }
-  const state = String(hass?.states?.[entityId]?.state || '').toLowerCase();
   switch (state) {
     case 'partlycloudy':
+    case 'partly-cloudy':
+    case 'partly_cloudy':
+    case 'mostly-cloudy':
+    case 'mostly_cloudy':
+    case 'broken-clouds':
+    case 'scattered-clouds':
+    case 'few-clouds':
       return 'partlycloudy';
     case 'cloudy':
+    case 'overcast':
       return 'cloudy';
     case 'rainy':
+    case 'rain':
+    case 'drizzle':
+    case 'light-rain':
+    case 'light_rain':
+    case 'showers':
+    case 'scattered-showers':
       return 'rainy';
     case 'pouring':
+    case 'heavy-rain':
+    case 'heavy_rain':
+    case 'downpour':
       return 'pouring';
     case 'lightning':
     case 'lightning-rainy':
+    case 'lightning_rainy':
+    case 'thunderstorm':
+    case 'thundershowers':
       return 'lightning';
     case 'snowy':
+    case 'snow':
+    case 'light-snow':
+    case 'flurries':
+    case 'sleet':
       return 'snowy';
     case 'snowy-rainy':
+    case 'snowy_rainy':
+    case 'heavy-snow':
+    case 'heavy_snow':
+    case 'blizzard':
     case 'hail':
       return 'heavy_snow';
     case 'fog':
+    case 'foggy':
+    case 'mist':
+    case 'haze':
+    case 'smoke':
+    case 'dust':
       return 'fog';
     case 'windy':
     case 'windy-variant':
+    case 'windy_variant':
+    case 'breezy':
+    case 'gale':
       return 'windy';
-    default:
+    case 'sunny':
+    case 'clear':
+    case 'clear-night':
+    case 'clear_night':
+    case 'clear-day':
+    case 'fair':
       return 'clear';
+    default:
+      if (state.includes('lightning') || state.includes('thunder')) return 'lightning';
+      if (state.includes('pouring') || state.includes('heavy') && state.includes('rain')) return 'pouring';
+      if (state.includes('rain') || state.includes('drizzle') || state.includes('shower')) return 'rainy';
+      if (state.includes('snow') || state.includes('hail') || state.includes('sleet')) return 'snowy';
+      if (state.includes('fog') || state.includes('mist') || state.includes('haze')) return 'fog';
+      if (state.includes('wind')) return 'windy';
+      if (state.includes('partly') && state.includes('cloud')) return 'partlycloudy';
+      if (state.includes('cloud') || state.includes('overcast')) return 'cloudy';
+      if (state.includes('clear') || state.includes('sunny')) return 'clear';
+      return null;
   }
+}
+
+/**
+ * Checks whether a weather entity belongs to Israel Meteorological Service (IMS / IMS Envista / Yerushamayim)
+ * and resolves live precipitation/rain state from companion IMS sensors when available.
+ */
+function isImsWeatherEntity(entityId, stateObj) {
+  const id = String(entityId || '').toLowerCase();
+  const friendly = String(stateObj?.attributes?.friendly_name || '').toLowerCase();
+  const attr = String(stateObj?.attributes?.attribution || '').toLowerCase();
+  return (
+    id.includes('ims') ||
+    id.includes('yerushamayim') ||
+    id.includes('jerusalem_givat_ram') ||
+    friendly.includes('ims') ||
+    attr.includes('ims')
+  );
+}
+
+function getImsCompanionCondition(entityId, stateObj, hass) {
+  if (!hass?.states) return null;
+  if (!isImsWeatherEntity(entityId, stateObj)) return null;
+
+  // 1. Check live rain binary sensor (e.g. binary_sensor.ims_is_raining)
+  const rainBinaryIds = Object.keys(hass.states).filter(
+    (eid) =>
+      eid.startsWith('binary_sensor.') &&
+      (eid === 'binary_sensor.ims_is_raining' ||
+        (eid.toLowerCase().includes('ims') && eid.toLowerCase().includes('rain')))
+  );
+  const isRainingOn = rainBinaryIds.some((eid) => hass.states[eid]?.state === 'on');
+
+  // 2. Check live precipitation sensors (e.g. sensor.ims_precipitation, sensor.*_rain)
+  let maxPrecipMm = 0;
+  const precipCandidateIds = ['sensor.ims_precipitation', ...Object.keys(hass.states).filter((eid) => {
+    const low = eid.toLowerCase();
+    return (
+      low.startsWith('sensor.') &&
+      (low.includes('ims') || low.includes('givat_ram')) &&
+      (low.includes('precipitation') || low.endsWith('_rain')) &&
+      !low.includes('probability')
+    );
+  })];
+
+  for (const eid of precipCandidateIds) {
+    const val = Number(hass.states[eid]?.state);
+    if (!Number.isNaN(val) && val > maxPrecipMm) {
+      maxPrecipMm = val;
+    }
+  }
+
+  // 3. Check current hour or today's forecast icon/text from sensor.ims_forecast_today if available
+  const forecastToday = hass.states['sensor.ims_forecast_today'];
+  const forecastIcon = String(forecastToday?.attributes?.icon || '').toLowerCase();
+  const forecastWeatherText = String(forecastToday?.attributes?.weather?.value || '');
+
+  if (isRainingOn || maxPrecipMm > 0) {
+    if (maxPrecipMm >= 5 || forecastIcon.includes('pouring')) {
+      return 'pouring';
+    }
+    if (forecastIcon.includes('lightning')) {
+      return 'lightning';
+    }
+    return 'rainy';
+  }
+
+  // 4. If primary weather entity state is unknown/unavailable (common in some IMS integrations),
+  //    derive condition from sensor.ims_forecast_today current hour or daily weather attribute.
+  const primaryNormalized = normalizeWeatherState(stateObj?.state);
+  if (!primaryNormalized && forecastToday?.attributes) {
+    const nowHour = `${String(new Date().getHours()).padStart(2, '0')}:00`;
+    const hourlyEntry = forecastToday.attributes[nowHour];
+    const hourIcon = String(hourlyEntry?.weather?.icon || forecastIcon || '').toLowerCase();
+    const hourText = String(hourlyEntry?.weather?.value || forecastWeatherText || '');
+
+    if (hourIcon.includes('lightning') || hourText.includes('רעמים')) return 'lightning';
+    if (hourIcon.includes('pouring') || hourText.includes('גשום')) return 'pouring';
+    if (hourIcon.includes('rainy') || hourText.includes('גשם')) return 'rainy';
+    if (hourIcon.includes('snowy') || hourText.includes('שלג')) return 'snowy';
+    if (hourIcon.includes('partly-cloudy') || hourText.includes('מעונן חלקית')) return 'partlycloudy';
+    if (hourIcon.includes('cloudy') || hourText.includes('מעונן')) return 'cloudy';
+    if (hourIcon.includes('sunny') || hourText.includes('בהיר')) return 'clear';
+  }
+
+  return null;
+}
+
+/**
+ * Resolves the default weather entity ID:
+ * - Uses explicitly configured entity if provided
+ * - Otherwise prefers `weather.home` (Home Assistant standard default)
+ * - Falls back to the first available `weather.*` entity
+ */
+function resolveDefaultWeatherEntityId(weatherEntityId, hass) {
+  if (weatherEntityId && String(weatherEntityId).trim()) {
+    return String(weatherEntityId).trim();
+  }
+  if (!hass?.states) return '';
+  if (hass.states['weather.home']) {
+    return 'weather.home';
+  }
+  return Object.keys(hass.states).find((id) => id.startsWith('weather.')) || '';
+}
+
+function resolveWeatherCondition(weatherEntityId, hass) {
+  const entityId = resolveDefaultWeatherEntityId(weatherEntityId, hass);
+  const stateObj = entityId ? hass?.states?.[entityId] : null;
+
+  // 1. IMS live rain/precipitation/forecast companion check
+  const imsCondition = getImsCompanionCondition(entityId, stateObj, hass);
+  if (imsCondition) {
+    return imsCondition;
+  }
+
+  // 2. Standard normalized weather entity state (works for Met.no / weather.home, OWM, AccuWeather, PirateWeather, etc.)
+  const normalized = normalizeWeatherState(stateObj?.state);
+  if (normalized) {
+    return normalized;
+  }
+
+  // 3. Fallback to weather.home or any valid weather entity if selected entity is unknown/unavailable
+  if (entityId !== 'weather.home' && hass?.states?.['weather.home']) {
+    const homeNorm = normalizeWeatherState(hass.states['weather.home'].state);
+    if (homeNorm) return homeNorm;
+  }
+
+  if (hass?.states) {
+    for (const id of Object.keys(hass.states)) {
+      if (id.startsWith('weather.')) {
+        const fallbackNorm = normalizeWeatherState(hass.states[id]?.state);
+        if (fallbackNorm) return fallbackNorm;
+      }
+    }
+  }
+
+  return 'clear';
+}
+
+function getWeatherSignatureExtra(weatherEntityId, hass) {
+  if (!hass?.states) return '';
+  const entityId = resolveDefaultWeatherEntityId(weatherEntityId, hass);
+  const stateObj = entityId ? hass.states[entityId] : null;
+  if (!isImsWeatherEntity(entityId, stateObj)) return '';
+  const isRaining = hass.states['binary_sensor.ims_is_raining']?.state || '';
+  const precip = hass.states['sensor.ims_precipitation']?.state || '';
+  const forecast = hass.states['sensor.ims_forecast_today']?.attributes?.icon || '';
+  return `|ims:${isRaining}:${precip}:${forecast}`;
 }
 
 function resolveWindowBackground(entityBg, cardBg, weatherEntity, hass) {
@@ -1263,7 +1465,12 @@ function resolveWindowBackground(entityBg, cardBg, weatherEntity, hass) {
   if (lower === 'weather') {
     const phase = resolveSunPhase(hass);
     const weather = resolveWeatherCondition(weatherEntity, hass);
-    return { sig: `dyn:${phase}:${weather}`, svg: buildDynamicSceneSvg(phase, weather), customUrl: null };
+    const extra = getWeatherSignatureExtra(weatherEntity, hass);
+    return {
+      sig: `dyn:${phase}:${weather}${extra}`,
+      svg: buildDynamicSceneSvg(phase, weather),
+      customUrl: null,
+    };
   }
   if (lower === 'auto') {
     const phase = resolveSunPhase(hass);
@@ -1310,6 +1517,11 @@ class ModernShutterCard extends HTMLElement {
       const firstCover = Object.keys(hass.states).find((id) => id.startsWith('cover.'));
       if (firstCover) defaultEntity = firstCover;
     }
+    const defaultWeather =
+      hass?.states?.['weather.home']
+        ? 'weather.home'
+        : Object.keys(hass?.states || {}).find((id) => id.startsWith('weather.')) || 'weather.home';
+
     return {
       title: '',
       language: 'auto',
@@ -1317,7 +1529,7 @@ class ModernShutterCard extends HTMLElement {
       compact: false,
       slats_color: 'gray',
       window_background: 'weather',
-      weather_entity: '',
+      weather_entity: defaultWeather,
       animate_background: true,
       buttons_position: 'left',
       show_group_controls: true,
@@ -1363,7 +1575,10 @@ class ModernShutterCard extends HTMLElement {
       compact: Boolean(config.compact),
       slats_color: config.slats_color || config.color || 'gray',
       window_background: config.window_background || 'weather',
-      weather_entity: config.weather_entity || '',
+      weather_entity:
+        config.weather_entity && String(config.weather_entity).trim()
+          ? String(config.weather_entity).trim()
+          : 'weather.home',
       animate_background: config.animate_background !== false,
       buttons_position: config.buttons_position === 'right' ? 'right' : 'left',
       show_group_controls: config.show_group_controls !== false,
@@ -1423,7 +1638,7 @@ class ModernShutterCard extends HTMLElement {
     if (this._config?.rtl === false) return false;
     const lang = this._getLang();
     if (RTL_LANGS.has(lang)) return true;
-    if (this._config?.language && this._config.language !== 'auto') return false;
+    if (this._config?.language && this._config?.language !== 'auto') return false;
     const docDir = document.documentElement.dir || document.body.dir || '';
     return docDir === 'rtl';
   }
@@ -2553,7 +2768,7 @@ class ModernShutterCardEditor extends HTMLElement {
       compact: false,
       slats_color: 'gray',
       window_background: 'weather',
-      weather_entity: '',
+      weather_entity: 'weather.home',
       animate_background: true,
       buttons_position: 'left',
       show_group_controls: true,
@@ -2567,6 +2782,10 @@ class ModernShutterCardEditor extends HTMLElement {
       rtl: 'auto',
       ...config,
     };
+
+    if (!this._config.weather_entity || !String(this._config.weather_entity).trim()) {
+      this._config.weather_entity = 'weather.home';
+    }
 
     if (!Array.isArray(this._config.presets) || this._config.presets.length === 0) {
       this._config.presets = DEFAULT_PRESETS.map((p) => ({ ...p }));
@@ -2605,7 +2824,9 @@ class ModernShutterCardEditor extends HTMLElement {
   _emitConfig() {
     const clean = { ...this._config };
     delete clean.entity;
-    if (!clean.weather_entity) delete clean.weather_entity;
+    if (!clean.weather_entity || !String(clean.weather_entity).trim()) {
+      clean.weather_entity = 'weather.home';
+    }
     fireEvent(this, 'config-changed', { config: clean });
   }
 
@@ -2624,6 +2845,8 @@ class ModernShutterCardEditor extends HTMLElement {
     const covers = this._getEntitiesByDomain('cover');
     const binarySensors = this._getEntitiesByDomain('binary_sensor');
     const weatherEntities = this._getEntitiesByDomain('weather');
+    const selectedWeather =
+      (this._config.weather_entity && String(this._config.weather_entity).trim()) || 'weather.home';
 
     const langOptionsHtml = LANGUAGE_OPTIONS.map((opt) => {
       const label = opt.code === 'auto' ? tr('edAuto') : opt.label;
@@ -2677,15 +2900,24 @@ class ModernShutterCardEditor extends HTMLElement {
       (this._config.window_background || 'weather') === 'weather' ||
       (this._config.entities || []).some((e) => e.window_background === 'weather');
 
-    const weatherOptionsHtml = [
-      `<option value="">${escapeHtml(tr('edAutoWeather'))}</option>`,
-      ...weatherEntities.map(
-        (id) =>
-          `<option value="${escapeHtml(id)}" ${this._config.weather_entity === id ? 'selected' : ''}>${escapeHtml(
-            this._hass?.states?.[id]?.attributes?.friendly_name || id
-          )} (${escapeHtml(id)})</option>`
-      ),
-    ].join('');
+    const weatherList = weatherEntities.includes('weather.home')
+      ? ['weather.home', ...weatherEntities.filter((id) => id !== 'weather.home')]
+      : ['weather.home', ...weatherEntities];
+
+    if (selectedWeather && !weatherList.includes(selectedWeather)) {
+      weatherList.push(selectedWeather);
+    }
+
+    const weatherOptionsHtml = weatherList
+      .map((id) => {
+        const friendly = this._hass?.states?.[id]?.attributes?.friendly_name;
+        const displayLabel =
+          id === 'weather.home'
+            ? `${friendly || 'Home'} (${id}) — ${tr('edAutoWeather')}`
+            : `${friendly || id} (${id})`;
+        return `<option value="${escapeHtml(id)}" ${selectedWeather === id ? 'selected' : ''}>${escapeHtml(displayLabel)}</option>`;
+      })
+      .join('');
 
     const presetsEditorHtml =
       this._config.show_presets !== false
