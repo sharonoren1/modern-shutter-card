@@ -5,7 +5,7 @@
  * License: MIT
  */
 
-const CARD_VERSION = '1.9.5';
+const CARD_VERSION = '2.0.0';
 const SUPPORT_SET_TILT_POSITION = 128;
 
 const DEFAULT_PRESETS = [
@@ -567,7 +567,7 @@ const TRANSLATIONS = {
     edHaptic: 'Respuesta háptica',
     edPresets: 'Accesos rápidos',
     edPresetLabel: 'Etiqueta',
-    edPresetPos: 'Position (%)',
+    edPresetPos: 'Posición (%)',
     edAddPreset: '+ Añadir',
     edDragReorder: 'Arrastrar para reordenar',
     edShutters: 'Persianas y Cortinas',
@@ -911,12 +911,19 @@ const STATIC_SCENES = {
   </svg>`,
 };
 
+const DYNAMIC_SCENE_CACHE = new Map();
+
 /**
  * Composes a seamless animated SVG combining:
  * 1) Time-of-day sky & sun/moon (day | sunrise | sunset | night)
  * 2) Live weather overlay (clear | partlycloudy | cloudy | rainy | pouring | lightning | snowy | heavy_snow | fog | windy)
  */
 function buildDynamicSceneSvg(phase, weather) {
+  const cacheKey = `${phase}:${weather}`;
+  if (DYNAMIC_SCENE_CACHE.has(cacheKey)) {
+    return DYNAMIC_SCENE_CACHE.get(cacheKey);
+  }
+
   const gradId = `msc-sky-${phase}-${weather}`;
   const glowId = `msc-glow-${phase}-${weather}`;
   const blurId = `msc-blur-${phase}-${weather}`;
@@ -1109,7 +1116,7 @@ function buildDynamicSceneSvg(phase, weather) {
     `;
   }
 
-  return `<svg viewBox="0 0 200 165" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  const svg = `<svg viewBox="0 0 200 165" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
     <defs>
       <linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1">${skyStops[phase] || skyStops.day}</linearGradient>
       <radialGradient id="${glowId}" cx="50%" cy="50%" r="50%">
@@ -1130,6 +1137,9 @@ function buildDynamicSceneSvg(phase, weather) {
     ${weatherSvg}
     ${showBirds ? BIRDS_FLOCK_SVG : ''}
   </svg>`;
+
+  DYNAMIC_SCENE_CACHE.set(cacheKey, svg);
+  return svg;
 }
 
 function clamp(val, min, max) {
@@ -1224,8 +1234,12 @@ function resolveSunPhase(hass) {
   return sun.state === 'below_horizon' ? 'night' : 'day';
 }
 
+/* =========================================================================
+ * Modular Weather Provider Architecture (v2.0.0)
+ * ========================================================================= */
+
 /**
- * Normalizes any standard Home Assistant / third-party weather entity state string
+ * Normalizes any standard Home Assistant or third-party weather state string
  * into one of the card's 10 visual scene conditions.
  */
 function normalizeWeatherState(rawState) {
@@ -1300,7 +1314,7 @@ function normalizeWeatherState(rawState) {
       return 'clear';
     default:
       if (state.includes('lightning') || state.includes('thunder')) return 'lightning';
-      if (state.includes('pouring') || state.includes('heavy') && state.includes('rain')) return 'pouring';
+      if (state.includes('pouring') || (state.includes('heavy') && state.includes('rain'))) return 'pouring';
       if (state.includes('rain') || state.includes('drizzle') || state.includes('shower')) return 'rainy';
       if (state.includes('snow') || state.includes('hail') || state.includes('sleet')) return 'snowy';
       if (state.includes('fog') || state.includes('mist') || state.includes('haze')) return 'fog';
@@ -1313,27 +1327,40 @@ function normalizeWeatherState(rawState) {
 }
 
 /**
- * Checks whether a weather entity belongs to Israel Meteorological Service (IMS / IMS Envista / Yerushamayim)
- * and resolves live precipitation/rain state from companion IMS sensors when available.
+ * Enriches standard HA weather entities with official state attributes
+ * (cloud_coverage, wind_speed, precipitation) when state is generic or ambiguous.
  */
-function isImsWeatherEntity(entityId, stateObj) {
-  const id = String(entityId || '').toLowerCase();
-  const friendly = String(stateObj?.attributes?.friendly_name || '').toLowerCase();
-  const attr = String(stateObj?.attributes?.attribution || '').toLowerCase();
-  return (
-    id.includes('ims') ||
-    id.includes('yerushamayim') ||
-    id.includes('jerusalem_givat_ram') ||
-    friendly.includes('ims') ||
-    attr.includes('ims')
-  );
+function enrichFromStandardAttributes(baseCondition, stateObj) {
+  if (!stateObj?.attributes) return baseCondition;
+  const attrs = stateObj.attributes;
+  const precip = Number(attrs.precipitation);
+  const cloudCoverage = Number(attrs.cloud_coverage);
+  const windSpeed = Number(attrs.wind_speed);
+
+  if (!Number.isNaN(precip) && precip > 0 && (baseCondition === 'clear' || baseCondition === 'partlycloudy' || baseCondition === 'cloudy')) {
+    return precip >= 5 ? 'pouring' : 'rainy';
+  }
+
+  if (baseCondition === 'clear' && !Number.isNaN(cloudCoverage)) {
+    if (cloudCoverage >= 85) return 'cloudy';
+    if (cloudCoverage >= 35) return 'partlycloudy';
+  }
+
+  if ((baseCondition === 'clear' || baseCondition === 'partlycloudy') && !Number.isNaN(windSpeed) && windSpeed >= 45) {
+    return 'windy';
+  }
+
+  return baseCondition;
 }
 
-function getImsCompanionCondition(entityId, stateObj, hass) {
+/**
+ * Resolves live IMS (Israel Meteorological Service / IMS Envista / Yerushamayim)
+ * weather conditions using companion sensors when the station entity reports sunny or unknown.
+ */
+function resolveImsCompanionWeather(stateObj, hass) {
   if (!hass?.states) return null;
-  if (!isImsWeatherEntity(entityId, stateObj)) return null;
 
-  // 1. Check live rain binary sensor (e.g. binary_sensor.ims_is_raining)
+  // 1. Live rain binary sensor (e.g. binary_sensor.ims_is_raining)
   const rainBinaryIds = Object.keys(hass.states).filter(
     (eid) =>
       eid.startsWith('binary_sensor.') &&
@@ -1342,17 +1369,20 @@ function getImsCompanionCondition(entityId, stateObj, hass) {
   );
   const isRainingOn = rainBinaryIds.some((eid) => hass.states[eid]?.state === 'on');
 
-  // 2. Check live precipitation sensors (e.g. sensor.ims_precipitation, sensor.*_rain)
+  // 2. Live precipitation sensors (e.g. sensor.ims_precipitation, sensor.*_rain)
   let maxPrecipMm = 0;
-  const precipCandidateIds = ['sensor.ims_precipitation', ...Object.keys(hass.states).filter((eid) => {
-    const low = eid.toLowerCase();
-    return (
-      low.startsWith('sensor.') &&
-      (low.includes('ims') || low.includes('givat_ram')) &&
-      (low.includes('precipitation') || low.endsWith('_rain')) &&
-      !low.includes('probability')
-    );
-  })];
+  const precipCandidateIds = [
+    'sensor.ims_precipitation',
+    ...Object.keys(hass.states).filter((eid) => {
+      const low = eid.toLowerCase();
+      return (
+        low.startsWith('sensor.') &&
+        (low.includes('ims') || low.includes('givat_ram')) &&
+        (low.includes('precipitation') || low.endsWith('_rain')) &&
+        !low.includes('probability')
+      );
+    }),
+  ];
 
   for (const eid of precipCandidateIds) {
     const val = Number(hass.states[eid]?.state);
@@ -1361,23 +1391,18 @@ function getImsCompanionCondition(entityId, stateObj, hass) {
     }
   }
 
-  // 3. Check current hour or today's forecast icon/text from sensor.ims_forecast_today if available
+  // 3. Daily/Hourly forecast sensor (sensor.ims_forecast_today)
   const forecastToday = hass.states['sensor.ims_forecast_today'];
   const forecastIcon = String(forecastToday?.attributes?.icon || '').toLowerCase();
   const forecastWeatherText = String(forecastToday?.attributes?.weather?.value || '');
 
   if (isRainingOn || maxPrecipMm > 0) {
-    if (maxPrecipMm >= 5 || forecastIcon.includes('pouring')) {
-      return 'pouring';
-    }
-    if (forecastIcon.includes('lightning')) {
-      return 'lightning';
-    }
+    if (maxPrecipMm >= 5 || forecastIcon.includes('pouring')) return 'pouring';
+    if (forecastIcon.includes('lightning')) return 'lightning';
     return 'rainy';
   }
 
-  // 4. If primary weather entity state is unknown/unavailable (common in some IMS integrations),
-  //    derive condition from sensor.ims_forecast_today current hour or daily weather attribute.
+  // 4. Fallback to hourly/daily forecast when station state is unknown/unavailable
   const primaryNormalized = normalizeWeatherState(stateObj?.state);
   if (!primaryNormalized && forecastToday?.attributes) {
     const nowHour = `${String(new Date().getHours()).padStart(2, '0')}:00`;
@@ -1394,69 +1419,128 @@ function getImsCompanionCondition(entityId, stateObj, hass) {
     if (hourIcon.includes('sunny') || hourText.includes('בהיר')) return 'clear';
   }
 
-  return null;
+  return primaryNormalized;
 }
 
 /**
- * Resolves the default weather entity ID:
+ * Modular registry of weather provider adapters.
+ * Add new regional or specialized weather provider adapters here without touching card rendering.
+ */
+const WEATHER_ADAPTERS = [
+  {
+    id: 'ims',
+    match(entityId, stateObj) {
+      const id = String(entityId || '').toLowerCase();
+      const friendly = String(stateObj?.attributes?.friendly_name || '').toLowerCase();
+      const attr = String(stateObj?.attributes?.attribution || '').toLowerCase();
+      return (
+        id.includes('ims') ||
+        id.includes('yerushamayim') ||
+        id.includes('jerusalem_givat_ram') ||
+        friendly.includes('ims') ||
+        attr.includes('ims')
+      );
+    },
+    resolve(_entityId, stateObj, hass) {
+      const condition = resolveImsCompanionWeather(stateObj, hass);
+      const isRaining = hass?.states?.['binary_sensor.ims_is_raining']?.state || '';
+      const precip = hass?.states?.['sensor.ims_precipitation']?.state || '';
+      const forecast = hass?.states?.['sensor.ims_forecast_today']?.attributes?.icon || '';
+      return {
+        condition,
+        signature: `ims:${stateObj?.state || ''}:${isRaining}:${precip}:${forecast}`,
+      };
+    },
+  },
+  {
+    id: 'standard_ha',
+    match() {
+      return true;
+    },
+    resolve(_entityId, stateObj) {
+      const base = normalizeWeatherState(stateObj?.state);
+      const condition = base ? enrichFromStandardAttributes(base, stateObj) : null;
+      const cc = stateObj?.attributes?.cloud_coverage ?? '';
+      const pr = stateObj?.attributes?.precipitation ?? '';
+      return {
+        condition,
+        signature: `std:${stateObj?.state || ''}:${cc}:${pr}`,
+      };
+    },
+  },
+];
+
+function findWeatherAdapter(entityId, stateObj) {
+  return (
+    WEATHER_ADAPTERS.find((adapter) => adapter.match(entityId, stateObj)) ||
+    WEATHER_ADAPTERS[WEATHER_ADAPTERS.length - 1]
+  );
+}
+
+/**
+ * Resolves the target weather entity ID:
  * - Uses explicitly configured entity if provided
- * - Otherwise prefers `weather.home` (Home Assistant standard default)
- * - Falls back to the first available `weather.*` entity
+ * - Defaults to `weather.home` (Home Assistant standard default)
+ * - Falls back to the first available `weather.*` entity if `weather.home` is absent
  */
 function resolveDefaultWeatherEntityId(weatherEntityId, hass) {
   if (weatherEntityId && String(weatherEntityId).trim()) {
     return String(weatherEntityId).trim();
   }
-  if (!hass?.states) return '';
+  if (!hass?.states) return 'weather.home';
   if (hass.states['weather.home']) {
     return 'weather.home';
   }
-  return Object.keys(hass.states).find((id) => id.startsWith('weather.')) || '';
+  return Object.keys(hass.states).find((id) => id.startsWith('weather.')) || 'weather.home';
 }
 
-function resolveWeatherCondition(weatherEntityId, hass) {
+function resolveWeatherSnapshot(weatherEntityId, hass) {
   const entityId = resolveDefaultWeatherEntityId(weatherEntityId, hass);
   const stateObj = entityId ? hass?.states?.[entityId] : null;
+  const adapter = findWeatherAdapter(entityId, stateObj);
+  const primaryResult = adapter.resolve(entityId, stateObj, hass);
 
-  // 1. IMS live rain/precipitation/forecast companion check
-  const imsCondition = getImsCompanionCondition(entityId, stateObj, hass);
-  if (imsCondition) {
-    return imsCondition;
+  if (primaryResult?.condition) {
+    return {
+      condition: primaryResult.condition,
+      signature: `${adapter.id}|${primaryResult.signature}`,
+    };
   }
 
-  // 2. Standard normalized weather entity state (works for Met.no / weather.home, OWM, AccuWeather, PirateWeather, etc.)
-  const normalized = normalizeWeatherState(stateObj?.state);
-  if (normalized) {
-    return normalized;
-  }
-
-  // 3. Fallback to weather.home or any valid weather entity if selected entity is unknown/unavailable
+  // Fallback chain: try weather.home if a custom entity was unavailable/unknown
   if (entityId !== 'weather.home' && hass?.states?.['weather.home']) {
-    const homeNorm = normalizeWeatherState(hass.states['weather.home'].state);
-    if (homeNorm) return homeNorm;
+    const homeObj = hass.states['weather.home'];
+    const homeAdapter = findWeatherAdapter('weather.home', homeObj);
+    const homeResult = homeAdapter.resolve('weather.home', homeObj, hass);
+    if (homeResult?.condition) {
+      return {
+        condition: homeResult.condition,
+        signature: `fallback:${homeAdapter.id}|${homeResult.signature}`,
+      };
+    }
   }
 
+  // Secondary fallback: first healthy weather.* entity in Home Assistant
   if (hass?.states) {
     for (const id of Object.keys(hass.states)) {
-      if (id.startsWith('weather.')) {
-        const fallbackNorm = normalizeWeatherState(hass.states[id]?.state);
-        if (fallbackNorm) return fallbackNorm;
+      if (id.startsWith('weather.') && id !== entityId && id !== 'weather.home') {
+        const candidateObj = hass.states[id];
+        const candidateAdapter = findWeatherAdapter(id, candidateObj);
+        const candidateResult = candidateAdapter.resolve(id, candidateObj, hass);
+        if (candidateResult?.condition) {
+          return {
+            condition: candidateResult.condition,
+            signature: `fallback:${id}|${candidateResult.signature}`,
+          };
+        }
       }
     }
   }
 
-  return 'clear';
-}
-
-function getWeatherSignatureExtra(weatherEntityId, hass) {
-  if (!hass?.states) return '';
-  const entityId = resolveDefaultWeatherEntityId(weatherEntityId, hass);
-  const stateObj = entityId ? hass.states[entityId] : null;
-  if (!isImsWeatherEntity(entityId, stateObj)) return '';
-  const isRaining = hass.states['binary_sensor.ims_is_raining']?.state || '';
-  const precip = hass.states['sensor.ims_precipitation']?.state || '';
-  const forecast = hass.states['sensor.ims_forecast_today']?.attributes?.icon || '';
-  return `|ims:${isRaining}:${precip}:${forecast}`;
+  return {
+    condition: 'clear',
+    signature: 'default:clear',
+  };
 }
 
 function resolveWindowBackground(entityBg, cardBg, weatherEntity, hass) {
@@ -1464,11 +1548,10 @@ function resolveWindowBackground(entityBg, cardBg, weatherEntity, hass) {
   const lower = raw.toLowerCase();
   if (lower === 'weather') {
     const phase = resolveSunPhase(hass);
-    const weather = resolveWeatherCondition(weatherEntity, hass);
-    const extra = getWeatherSignatureExtra(weatherEntity, hass);
+    const snapshot = resolveWeatherSnapshot(weatherEntity, hass);
     return {
-      sig: `dyn:${phase}:${weather}${extra}`,
-      svg: buildDynamicSceneSvg(phase, weather),
+      sig: `dyn:${phase}:${snapshot.condition}|${snapshot.signature}`,
+      svg: buildDynamicSceneSvg(phase, snapshot.condition),
       customUrl: null,
     };
   }
@@ -3317,7 +3400,7 @@ window.customCards.push({
   type: 'modern-shutter-card',
   name: 'Modern Shutter Card',
   description:
-    'A modern multi-language visual shutter, blinds & sliding curtain card with live animated weather + sunrise/sunset/day/night scenes, group controls, presets, touch-lock, tilt, window sensor protection, RTL, and Sections View support.',
+    'A modern multi-language visual shutter, blinds & sliding curtain card with modular live animated weather + sunrise/sunset/day/night scenes, group controls, presets, touch-lock, tilt, window sensor protection, RTL, and Sections View support.',
   preview: true,
   documentationURL: 'https://github.com/sharonoren1/modern-shutter-card',
 });
