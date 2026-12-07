@@ -5,7 +5,7 @@
  * License: MIT
  */
 
-const CARD_VERSION = '2.0.0';
+const CARD_VERSION = '2.0.1';
 const SUPPORT_SET_TILT_POSITION = 128;
 
 const DEFAULT_PRESETS = [
@@ -84,6 +84,7 @@ const TRANSLATIONS = {
     edShowWindowGrid: 'Show Window Dividers',
     edAnimateBg: 'Animate Background',
     edInvertGlobal: 'Invert Position (Global)',
+    edInvertPctGlobal: 'Invert Percentage (Display Only)',
     edHaptic: 'Haptic Feedback',
     edPresets: 'Quick Presets',
     edPresetLabel: 'Label',
@@ -100,6 +101,7 @@ const TRANSLATIONS = {
     edNone: '-- None --',
     edBlockClose: 'Block close if window open',
     edInvertEntity: 'Invert position',
+    edInvertPctEntity: 'Invert percentage (display only)',
     edAddShutter: '+ Add Cover',
   },
   he: {
@@ -164,6 +166,7 @@ const TRANSLATIONS = {
     edShowWindowGrid: 'הצג חלוקת חלון (צלב)',
     edAnimateBg: 'הנפשת רקע (אנימציה)',
     edInvertGlobal: 'היפוך כיוון (גלובלי)',
+    edInvertPctGlobal: 'היפוך אחוזים (תצוגה בלבד)',
     edHaptic: 'רטט במגע (Haptic)',
     edPresets: 'מצבים מהירים (Presets)',
     edPresetLabel: 'תווית',
@@ -180,6 +183,7 @@ const TRANSLATIONS = {
     edNone: '-- ללא --',
     edBlockClose: 'חסום סגירה כשהחלון פתוח',
     edInvertEntity: 'היפוך כיוון',
+    edInvertPctEntity: 'היפוך אחוזים (תצוגה בלבד)',
     edAddShutter: '+ הוסף תריס / וילון',
   },
   ar: {
@@ -244,6 +248,7 @@ const TRANSLATIONS = {
     edShowWindowGrid: 'إظهار تقسيم النافذة',
     edAnimateBg: 'تحريك الخلفية',
     edInvertGlobal: 'عكس الاتجاه (عام)',
+    edInvertPctGlobal: 'عكس النسبة المئوية (للعرض فقط)',
     edHaptic: 'اهتزاز اللمس',
     edPresets: 'الأزرار السريعة',
     edPresetLabel: 'التسمية',
@@ -260,6 +265,7 @@ const TRANSLATIONS = {
     edNone: '-- بدون --',
     edBlockClose: 'منع الإغلاق عند فتح النافذة',
     edInvertEntity: 'عكس الاتجاه',
+    edInvertPctEntity: 'عكس النسبة المئوية (للعرض فقط)',
     edAddShutter: '+ إضافة ستارة',
   },
   ru: {
@@ -324,6 +330,7 @@ const TRANSLATIONS = {
     edShowWindowGrid: 'Показать переплёт окна',
     edAnimateBg: 'Анимация фона',
     edInvertGlobal: 'Инвертировать позицию',
+    edInvertPctGlobal: 'Инвертировать проценты (только отображение)',
     edHaptic: 'Виброотклик',
     edPresets: 'Быстрые кнопки',
     edPresetLabel: 'Подпись',
@@ -340,6 +347,7 @@ const TRANSLATIONS = {
     edNone: '-- Нет --',
     edBlockClose: 'Блокировать закрытие при открытом окне',
     edInvertEntity: 'Инвертировать позицию',
+    edInvertPctEntity: 'Инвертировать проценты (только отображение)',
     edAddShutter: '+ Добавить штору',
   },
   fr: {
@@ -404,6 +412,7 @@ const TRANSLATIONS = {
     edShowWindowGrid: 'Afficher les croisillons',
     edAnimateBg: 'Animer l’arrière-plan',
     edInvertGlobal: 'Inverser la position (Global)',
+    edInvertPctGlobal: 'Inverser le pourcentage (Affichage)',
     edHaptic: 'Retour haptique',
     edPresets: 'Préréglages rapides',
     edPresetLabel: 'Libellé',
@@ -420,6 +429,7 @@ const TRANSLATIONS = {
     edNone: '-- Aucun --',
     edBlockClose: 'Bloquer la fermeture si fenêtre ouverte',
     edInvertEntity: 'Inverser la position',
+    edInvertPctEntity: 'Inverser le pourcentage (affichage)',
     edAddShutter: '+ Ajouter un volet / rideau',
   },
   de: {
@@ -484,6 +494,7 @@ const TRANSLATIONS = {
     edShowWindowGrid: 'Fensterkreuz anzeigen',
     edAnimateBg: 'Hintergrund animieren',
     edInvertGlobal: 'Position invertieren (Global)',
+    edInvertPctGlobal: 'Prozent invertieren (Nur Anzeige)',
     edHaptic: 'Haptisches Feedback',
     edPresets: 'Schnellwahl-Buttons',
     edPresetLabel: 'Beschriftung',
@@ -500,6 +511,7 @@ const TRANSLATIONS = {
     edNone: '-- Keiner --',
     edBlockClose: 'Schließen bei offenem Fenster blockieren',
     edInvertEntity: 'Position invertieren',
+    edInvertPctEntity: 'Prozent invertieren (nur Anzeige)',
     edAddShutter: '+ Hinzufügen',
   },
   es: {
@@ -564,6 +576,7 @@ const TRANSLATIONS = {
     edShowWindowGrid: 'Mostrar división de ventana',
     edAnimateBg: 'Animar fondo',
     edInvertGlobal: 'Invertir posición (Global)',
+    edInvertPctGlobal: 'Invertir porcentaje (Solo visualización)',
     edHaptic: 'Respuesta háptica',
     edPresets: 'Accesos rápidos',
     edPresetLabel: 'Etiqueta',
@@ -580,6 +593,7 @@ const TRANSLATIONS = {
     edNone: '-- Ninguno --',
     edBlockClose: 'Bloquear cierre si la ventana está abierta',
     edInvertEntity: 'Invertir posición',
+    edInvertPctEntity: 'Invertir porcentaje (solo visualización)',
     edAddShutter: '+ Añadir persiana / cortina',
   },
   it: {
@@ -644,6 +658,7 @@ const TRANSLATIONS = {
     edShowWindowGrid: 'Mostra griglia finestra',
     edAnimateBg: 'Anima sfondo',
     edInvertGlobal: 'Inverti posizione (Globale)',
+    edInvertPctGlobal: 'Inverti percentuale (Solo visualizzazione)',
     edHaptic: 'Feedback aptico',
     edPresets: 'Preset rapidi',
     edPresetLabel: 'Etichetta',
@@ -660,6 +675,7 @@ const TRANSLATIONS = {
     edNone: '-- Nessuno --',
     edBlockClose: 'Blocca chiusura se finestra aperta',
     edInvertEntity: 'Inverti posizione',
+    edInvertPctEntity: 'Inverti percentuale (solo visualizzazione)',
     edAddShutter: '+ Aggiungi',
   },
   nl: {
@@ -724,6 +740,7 @@ const TRANSLATIONS = {
     edShowWindowGrid: 'Raamverdeling tonen',
     edAnimateBg: 'Achtergrond animeren',
     edInvertGlobal: 'Positie omkeren (Globaal)',
+    edInvertPctGlobal: 'Percentage omkeren (Alleen weergave)',
     edHaptic: 'Haptische feedback',
     edPresets: 'Snelle knoppen',
     edPresetLabel: 'Label',
@@ -740,6 +757,7 @@ const TRANSLATIONS = {
     edNone: '-- Geen --',
     edBlockClose: 'Sluiten blokkeren bij open raam',
     edInvertEntity: 'Positie omkeren',
+    edInvertPctEntity: 'Percentage omkeren (alleen weergave)',
     edAddShutter: '+ Toevoegen',
   },
 };
@@ -1235,7 +1253,7 @@ function resolveSunPhase(hass) {
 }
 
 /* =========================================================================
- * Modular Weather Provider Architecture (v2.0.0)
+ * Modular Weather Provider Architecture (v2.0.1)
  * ========================================================================= */
 
 /**
@@ -1622,6 +1640,7 @@ class ModernShutterCard extends HTMLElement {
       show_percentage: true,
       show_tilt: 'auto',
       invert_position: false,
+      invert_percentage: false,
       haptic: true,
       rtl: 'auto',
       presets: DEFAULT_PRESETS.map((p) => ({ ...p })),
@@ -1675,6 +1694,7 @@ class ModernShutterCard extends HTMLElement {
       show_percentage: config.show_percentage !== false,
       show_tilt: config.show_tilt !== undefined ? config.show_tilt : 'auto',
       invert_position: Boolean(config.invert_position),
+      invert_percentage: Boolean(config.invert_percentage),
       haptic: config.haptic !== false,
       rtl: config.rtl !== undefined ? config.rtl : 'auto',
       entities,
@@ -1738,6 +1758,18 @@ class ModernShutterCard extends HTMLElement {
     const item = this._getEntityConfig(index);
     const stateObj = this._hass?.states?.[item.entity];
     return resolveCoverType(item.cover_type, this._config.cover_type, stateObj);
+  }
+
+  _isPercentageInverted(index) {
+    const item = this._getEntityConfig(index);
+    return item.invert_percentage !== undefined
+      ? Boolean(item.invert_percentage)
+      : Boolean(this._config.invert_percentage);
+  }
+
+  _getDisplayPercentage(index, openness) {
+    const clamped = clamp(Math.round(openness), 0, 100);
+    return this._isPercentageInverted(index) ? 100 - clamped : clamped;
   }
 
   _getOpenness(index) {
@@ -2731,10 +2763,11 @@ class ModernShutterCard extends HTMLElement {
       if (curtain) curtain.style.height = `${coveredPct}%`;
     }
 
+    const displayPct = this._getDisplayPercentage(index, openness);
     const pctBadge = tile.querySelector('.pct-badge');
-    if (pctBadge) pctBadge.textContent = `${openness}%`;
+    if (pctBadge) pctBadge.textContent = `${displayPct}%`;
     const frame = tile.querySelector('.window-frame');
-    if (frame) frame.setAttribute('aria-valuenow', String(openness));
+    if (frame) frame.setAttribute('aria-valuenow', String(displayPct));
   }
 
   _updateAllStates() {
@@ -2774,6 +2807,7 @@ class ModernShutterCard extends HTMLElement {
     const isOpening = info.state === 'opening';
     const isClosing = info.state === 'closing';
     const isHoriz = HORIZONTAL_TYPES.has(resolvedType);
+    const displayPct = this._getDisplayPercentage(index, info.openness);
 
     if (statePill) {
       statePill.classList.toggle('moving', isOpening || isClosing);
@@ -2782,7 +2816,7 @@ class ModernShutterCard extends HTMLElement {
       else if (isClosing) statePill.textContent = this._text('closing');
       else if (info.openness === 0) statePill.textContent = this._text('closed');
       else if (info.openness === 100) statePill.textContent = this._text('open');
-      else statePill.textContent = `${info.openness}%`;
+      else statePill.textContent = `${displayPct}%`;
     }
 
     if (motionBadge) {
@@ -2861,6 +2895,7 @@ class ModernShutterCardEditor extends HTMLElement {
       show_percentage: true,
       show_tilt: 'auto',
       invert_position: false,
+      invert_percentage: false,
       haptic: true,
       rtl: 'auto',
       ...config,
@@ -3110,6 +3145,10 @@ class ModernShutterCardEditor extends HTMLElement {
                 <input type="checkbox" class="ent-check" data-idx="${idx}" data-field="invert_position" ${item.invert_position ? 'checked' : ''} />
                 ${escapeHtml(tr('edInvertEntity'))}
               </label>
+              <label class="check-label">
+                <input type="checkbox" class="ent-check" data-idx="${idx}" data-field="invert_percentage" ${item.invert_percentage ? 'checked' : ''} />
+                ${escapeHtml(tr('edInvertPctEntity'))}
+              </label>
             </div>
           </div>
         `;
@@ -3215,6 +3254,7 @@ class ModernShutterCardEditor extends HTMLElement {
           <label class="check-label"><input type="checkbox" id="cfg-window-grid" ${this._config.show_window_grid !== false ? 'checked' : ''} />${escapeHtml(tr('edShowWindowGrid'))}</label>
           <label class="check-label"><input type="checkbox" id="cfg-animate-bg" ${this._config.animate_background !== false ? 'checked' : ''} />${escapeHtml(tr('edAnimateBg'))}</label>
           <label class="check-label"><input type="checkbox" id="cfg-invert" ${this._config.invert_position ? 'checked' : ''} />${escapeHtml(tr('edInvertGlobal'))}</label>
+          <label class="check-label"><input type="checkbox" id="cfg-invert-pct" ${this._config.invert_percentage ? 'checked' : ''} />${escapeHtml(tr('edInvertPctGlobal'))}</label>
           <label class="check-label"><input type="checkbox" id="cfg-haptic" ${this._config.haptic !== false ? 'checked' : ''} />${escapeHtml(tr('edHaptic'))}</label>
         </div>
 
@@ -3256,6 +3296,7 @@ class ModernShutterCardEditor extends HTMLElement {
     bindSimple('cfg-window-grid', 'show_window_grid', true);
     bindSimple('cfg-animate-bg', 'animate_background', true);
     bindSimple('cfg-invert', 'invert_position', true);
+    bindSimple('cfg-invert-pct', 'invert_percentage', true);
     bindSimple('cfg-haptic', 'haptic', true);
 
     this.shadowRoot.querySelectorAll('.preset-label-input').forEach((el) => {
