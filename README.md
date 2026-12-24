@@ -230,3 +230,6 @@ If you find this card useful and want to support its ongoing development, feel f
 ## License
 
 MIT License © 2026 [Oren Sharon](https://github.com/sharonoren1)
+## What's New in v2.0.2
+
+* **Disable Touch/Drag Control:** Added `disable_touch_drag` option and Visual Editor checkbox to disable touch/drag gestures on the shutter visualization for smoother mobile scrolling while keeping control buttons and presets active.
