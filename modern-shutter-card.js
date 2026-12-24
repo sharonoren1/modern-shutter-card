@@ -5,7 +5,7 @@
  * License: MIT
  */
 
-const CARD_VERSION = '2.0.1';
+const CARD_VERSION = '2.0.2';
 const SUPPORT_SET_TILT_POSITION = 128;
 
 const DEFAULT_PRESETS = [
@@ -1641,6 +1641,7 @@ class ModernShutterCard extends HTMLElement {
       show_tilt: 'auto',
       invert_position: false,
       invert_percentage: false,
+      disable_touch_drag: false,
       haptic: true,
       rtl: 'auto',
       presets: DEFAULT_PRESETS.map((p) => ({ ...p })),
@@ -2275,6 +2276,11 @@ class ModernShutterCard extends HTMLElement {
           box-sizing: border-box;
         }
 
+        ha-card.no-touch-drag .window-frame {
+          cursor: default;
+          touch-action: pan-y;
+        }
+
         .shutter-tile[data-cover-type="curtain"] .window-frame,
         .shutter-tile[data-cover-type="curtain_left"] .window-frame,
         .shutter-tile[data-cover-type="curtain_right"] .window-frame { cursor: ew-resize; }
@@ -2675,6 +2681,7 @@ class ModernShutterCard extends HTMLElement {
       };
 
       frame.addEventListener('pointerdown', (e) => {
+        if (this._config?.disable_touch_drag) return;
         const info = this._getOpenness(index);
         if (!info.available) return;
         e.preventDefault();
@@ -2896,6 +2903,7 @@ class ModernShutterCardEditor extends HTMLElement {
       show_tilt: 'auto',
       invert_position: false,
       invert_percentage: false,
+      disable_touch_drag: false,
       haptic: true,
       rtl: 'auto',
       ...config,
@@ -3255,6 +3263,7 @@ class ModernShutterCardEditor extends HTMLElement {
           <label class="check-label"><input type="checkbox" id="cfg-animate-bg" ${this._config.animate_background !== false ? 'checked' : ''} />${escapeHtml(tr('edAnimateBg'))}</label>
           <label class="check-label"><input type="checkbox" id="cfg-invert" ${this._config.invert_position ? 'checked' : ''} />${escapeHtml(tr('edInvertGlobal'))}</label>
           <label class="check-label"><input type="checkbox" id="cfg-invert-pct" ${this._config.invert_percentage ? 'checked' : ''} />${escapeHtml(tr('edInvertPctGlobal'))}</label>
+          <label class="chk"><input type="checkbox" id="cfg-disable-drag" ${this._config.disable_touch_drag ? \'checked\' : \'\'} /><span>${escapeHtml(t(lang, \'disableTouchDrag\'))}</span></label>
           <label class="check-label"><input type="checkbox" id="cfg-haptic" ${this._config.haptic !== false ? 'checked' : ''} />${escapeHtml(tr('edHaptic'))}</label>
         </div>
 
