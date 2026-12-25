@@ -5,7 +5,7 @@
  * License: MIT
  */
 
-const CARD_VERSION = '2.0.2';
+const CARD_VERSION = '2.0.3';
 const SUPPORT_SET_TILT_POSITION = 128;
 
 const DEFAULT_PRESETS = [
