@@ -85,6 +85,7 @@ const TRANSLATIONS = {
     edAnimateBg: 'Animate Background',
     edInvertGlobal: 'Invert Position (Global)',
     edInvertPctGlobal: 'Invert Percentage (Display Only)',
+    edDisableTouchDrag: 'Disable touch/drag control',
     edHaptic: 'Haptic Feedback',
     edPresets: 'Quick Presets',
     edPresetLabel: 'Label',
@@ -167,6 +168,7 @@ const TRANSLATIONS = {
     edAnimateBg: 'הנפשת רקע (אנימציה)',
     edInvertGlobal: 'היפוך כיוון (גלובלי)',
     edInvertPctGlobal: 'היפוך אחוזים (תצוגה בלבד)',
+    edDisableTouchDrag: 'בטל שליטה במגע/גרירה',
     edHaptic: 'רטט במגע (Haptic)',
     edPresets: 'מצבים מהירים (Presets)',
     edPresetLabel: 'תווית',
@@ -1696,6 +1698,7 @@ class ModernShutterCard extends HTMLElement {
       show_tilt: config.show_tilt !== undefined ? config.show_tilt : 'auto',
       invert_position: Boolean(config.invert_position),
       invert_percentage: Boolean(config.invert_percentage),
+      disable_touch_drag: Boolean(config.disable_touch_drag),
       haptic: config.haptic !== false,
       rtl: config.rtl !== undefined ? config.rtl : 'auto',
       entities,
@@ -2597,7 +2600,7 @@ class ModernShutterCard extends HTMLElement {
         @keyframes msc-shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 50% { transform: translateX(5px); } 75% { transform: translateX(-4px); } }
       </style>
 
-      <ha-card dir="${isRtl ? 'rtl' : 'ltr'}" class="${animateBg ? '' : 'no-anim'}">
+      <ha-card dir="${isRtl ? 'rtl' : 'ltr'}" class="${[animateBg ? '' : 'no-anim', this._config.disable_touch_drag ? 'no-touch-drag' : ''].filter(Boolean).join(' ')}">
         ${headerHtml}
         <div class="shutters-container ${compact ? 'compact' : ''}">
           ${tilesHtml}
@@ -3263,7 +3266,7 @@ class ModernShutterCardEditor extends HTMLElement {
           <label class="check-label"><input type="checkbox" id="cfg-animate-bg" ${this._config.animate_background !== false ? 'checked' : ''} />${escapeHtml(tr('edAnimateBg'))}</label>
           <label class="check-label"><input type="checkbox" id="cfg-invert" ${this._config.invert_position ? 'checked' : ''} />${escapeHtml(tr('edInvertGlobal'))}</label>
           <label class="check-label"><input type="checkbox" id="cfg-invert-pct" ${this._config.invert_percentage ? 'checked' : ''} />${escapeHtml(tr('edInvertPctGlobal'))}</label>
-          <label class="chk"><input type="checkbox" id="cfg-disable-drag" ${this._config.disable_touch_drag ? \'checked\' : \'\'} /><span>${escapeHtml(t(lang, \'disableTouchDrag\'))}</span></label>
+          <label class="check-label"><input type="checkbox" id="cfg-disable-drag" ${this._config.disable_touch_drag ? 'checked' : ''} />${escapeHtml(tr('edDisableTouchDrag'))}</label>
           <label class="check-label"><input type="checkbox" id="cfg-haptic" ${this._config.haptic !== false ? 'checked' : ''} />${escapeHtml(tr('edHaptic'))}</label>
         </div>
 
@@ -3306,6 +3309,7 @@ class ModernShutterCardEditor extends HTMLElement {
     bindSimple('cfg-animate-bg', 'animate_background', true);
     bindSimple('cfg-invert', 'invert_position', true);
     bindSimple('cfg-invert-pct', 'invert_percentage', true);
+    bindSimple('cfg-disable-drag', 'disable_touch_drag', true);
     bindSimple('cfg-haptic', 'haptic', true);
 
     this.shadowRoot.querySelectorAll('.preset-label-input').forEach((el) => {
